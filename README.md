@@ -93,30 +93,32 @@ There is a [full example in this Colab notebook](https://colab.research.google.c
 
 ### Python Script
 
+Install the dependencies for this example with `pip install modelstore scikit-learn`.
+It trains a model on toy data, stores it locally, and loads it back without
+cloud credentials. Use a permanent directory instead of `TemporaryDirectory`
+if you want to keep the stored model after the script exits.
+
 ```python
+import json
+from tempfile import TemporaryDirectory
+
+from sklearn.ensemble import RandomForestClassifier
+
 from modelstore import ModelStore
-# And your other imports
 
-# Train your model
-clf = RandomForestClassifier(n_estimators=10)
-clf = clf.fit(X, Y)
+X = [[0], [1], [2], [3]]
+y = [0, 0, 1, 1]
+model = RandomForestClassifier(n_estimators=10, random_state=42).fit(X, y)
 
-# Create a model store that uses a one of the storage options
-# In this example, the model store is created with a GCP bucket
-model_store = ModelStore.from_gcloud(
-   project_name="my-project",
-   bucket_name="my-bucket",
-)
+with TemporaryDirectory() as root_directory:
+    model_store = ModelStore.from_file_system(root_directory=root_directory)
+    domain = "example-model"
+    metadata = model_store.upload(domain, model=model)
+    print(json.dumps(metadata, indent=4))
 
-# Upload the archive to your model store
-domain = "example-model"
-meta_data = model_store.upload(domain, model=clf)
-
-# Print the meta-data about the model
-print(json.dumps(meta_data, indent=4))
-
-# Load the model back!
-clf = model_store.load(domain=model_domain, model_id=meta["model"]["model_id"])
+    model_id = metadata["model"]["model_id"]
+    loaded_model = model_store.load(domain=domain, model_id=model_id)
+    assert loaded_model.predict(X).tolist() == model.predict(X).tolist()
 ```
 
 ## License
