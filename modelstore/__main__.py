@@ -11,11 +11,13 @@
 #    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 #    See the License for the specific language governing permissions and
 #    limitations under the License.
+import logging
 import os
 
 import click
 
 from modelstore.utils import cli as modelstorecli
+from modelstore.utils.log import logger
 
 
 @click.group()
@@ -73,7 +75,14 @@ def upload(domain: str, model: str):
         raise
 
 
-cli = click.CommandCollection(sources=[download_model, upload_model])
+@click.command(cls=click.CommandCollection, sources=[download_model, upload_model])
+@click.option("--debug", is_flag=True, help="Show modelstore debug messages.")
+@click.pass_context
+def cli(ctx: click.Context, debug: bool):
+    if debug:
+        previous_level = logger.level
+        logger.setLevel(logging.DEBUG)
+        ctx.call_on_close(lambda: logger.setLevel(previous_level))
 
 if __name__ == "__main__":
     cli()
