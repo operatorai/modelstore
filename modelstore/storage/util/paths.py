@@ -12,15 +12,18 @@
 #    See the License for the specific language governing permissions and
 #    limitations under the License.
 import os
+import posixpath
 from datetime import datetime
 from typing import Optional
 
 MODELSTORE_ROOT_PREFIX = "operatorai-model-store"
 
+# These paths are also used as object keys, so they must use "/" on every OS
+
 
 def get_root_path(root_dir: str) -> str:
     """Returns the root location of the model registry"""
-    return os.path.join(
+    return posixpath.join(
         root_dir,
         MODELSTORE_ROOT_PREFIX,
     )
@@ -42,7 +45,7 @@ def get_archive_path(root_dir: str, domain: str, model_id: str, local_path: str)
         local_path (str): The path to the local file that is
         to be updated.
     """
-    return os.path.join(
+    return posixpath.join(
         get_root_path(root_dir),
         domain,
         # Warning! Mac OS translates ":" in paths to "/"
@@ -63,13 +66,13 @@ def get_model_versions_path(
         same end-use are given the same domain.
         state_name (str): A model's state tag (e.g. "prod" or "archived")
     """
-    versions = os.path.join(
+    versions = posixpath.join(
         get_root_path(root_dir),
         domain,
         "versions",
     )
     if state_name is not None:
-        return os.path.join(versions, state_name)
+        return posixpath.join(versions, state_name)
     return versions
 
 
@@ -86,7 +89,7 @@ def get_model_version_path(
         model_id (str): A UUID4 string that identifies this specific
         model.
     """
-    return os.path.join(
+    return posixpath.join(
         get_model_versions_path(root_dir, domain, state_name),
         f"{model_id}.json",
     )
@@ -96,7 +99,7 @@ def get_domains_path(root_dir: str) -> str:
     """Creates a path where meta-data about the latest trained model
     is stored, i.e.: :code:`<root>/domains/`
     """
-    return os.path.join(
+    return posixpath.join(
         get_root_path(root_dir),
         "domains",
     )
@@ -110,7 +113,7 @@ def get_domain_path(root_dir: str, domain: str) -> str:
         domain (str): A group of models that are trained for the
         same end-use are given the same domain.
     """
-    return os.path.join(
+    return posixpath.join(
         get_domains_path(root_dir),
         f"{domain}.json",
     )
@@ -124,7 +127,7 @@ def get_model_states_path(root_dir: str) -> str:
         domain (str): A group of models that are trained for the
         same end-use are given the same domain.
     """
-    return os.path.join(
+    return posixpath.join(
         get_root_path(root_dir),
         "model_states",
     )
@@ -137,7 +140,7 @@ def get_model_state_path(root_dir: str, state_name: str) -> str:
     Args:
         state_name (str): The name of the model state (e.g., "prod").
     """
-    return os.path.join(
+    return posixpath.join(
         get_model_states_path(root_dir),
         f"{state_name}.json",
     )

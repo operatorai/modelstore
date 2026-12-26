@@ -201,3 +201,19 @@ def test_delete_model_state(mock_blob_storage):
 
     # The state no longer exists
     assert not mock_blob_storage.state_exists(state_name)
+
+
+def test_delete_model_state_removes_models_from_state(mock_blob_storage):
+    state_name = "staging"
+    domain_name = "domain-1"
+    mock_blob_storage.create_model_state(state_name)
+    for i, model_id in enumerate(["model-1", "model-2"]):
+        meta_data = mock_meta_data(domain_name, model_id, inc_time=i)
+        mock_blob_storage.set_meta_data(domain_name, model_id, meta_data)
+        mock_blob_storage.set_model_state(domain_name, model_id, state_name)
+
+    mock_blob_storage.delete_model_state(state_name, skip_prompt=True)
+
+    # A new state with the same name must start empty
+    mock_blob_storage.create_model_state(state_name)
+    assert mock_blob_storage.list_models(domain_name, state_name) == []

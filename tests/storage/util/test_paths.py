@@ -11,7 +11,7 @@
 #    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 #    See the License for the specific language governing permissions and
 #    limitations under the License.
-import os
+import posixpath
 from datetime import datetime
 
 import pytest
@@ -26,7 +26,7 @@ from modelstore.storage.util import paths
 def test_get_archive_path(tmp_path, has_root_prefix):
     root = str(tmp_path) if has_root_prefix else ""
     prefix = datetime.now().strftime("%Y.%m.%d-%H.%M.%S")
-    exp = os.path.join(
+    exp = posixpath.join(
         root, paths.MODELSTORE_ROOT_PREFIX, "domain", prefix, "model-id", "file-name"
     )
     res = paths.get_archive_path(root, "domain", "model-id", "path/to/file-name")
@@ -36,7 +36,7 @@ def test_get_archive_path(tmp_path, has_root_prefix):
 @pytest.mark.parametrize("has_root_prefix", [(True), (False)])
 def test_get_model_versions_path_no_root_prefix(tmp_path, has_root_prefix):
     root = str(tmp_path) if has_root_prefix else ""
-    exp = os.path.join(
+    exp = posixpath.join(
         root,
         paths.MODELSTORE_ROOT_PREFIX,
         "domain",
@@ -49,7 +49,7 @@ def test_get_model_versions_path_no_root_prefix(tmp_path, has_root_prefix):
 @pytest.mark.parametrize("has_root_prefix", [(True), (False)])
 def test_get_model_versions_path_with_state(tmp_path, has_root_prefix):
     root = str(tmp_path) if has_root_prefix else ""
-    exp = os.path.join(
+    exp = posixpath.join(
         root,
         paths.MODELSTORE_ROOT_PREFIX,
         "domain",
@@ -63,7 +63,7 @@ def test_get_model_versions_path_with_state(tmp_path, has_root_prefix):
 @pytest.mark.parametrize("has_root_prefix", [(True), (False)])
 def test_get_model_version_path(tmp_path, has_root_prefix):
     root = str(tmp_path) if has_root_prefix else ""
-    exp = os.path.join(
+    exp = posixpath.join(
         root,
         paths.MODELSTORE_ROOT_PREFIX,
         "domain",
@@ -77,7 +77,7 @@ def test_get_model_version_path(tmp_path, has_root_prefix):
 @pytest.mark.parametrize("has_root_prefix", [(True), (False)])
 def test_get_model_version_with_state_path(tmp_path, has_root_prefix):
     root = str(tmp_path) if has_root_prefix else ""
-    exp = os.path.join(
+    exp = posixpath.join(
         root,
         paths.MODELSTORE_ROOT_PREFIX,
         "domain",
@@ -97,7 +97,7 @@ def test_get_model_version_with_state_path(tmp_path, has_root_prefix):
 @pytest.mark.parametrize("has_root_prefix", [(True), (False)])
 def test_get_domains_path(tmp_path, has_root_prefix):
     root = str(tmp_path) if has_root_prefix else ""
-    exp = os.path.join(
+    exp = posixpath.join(
         root,
         paths.MODELSTORE_ROOT_PREFIX,
         "domains",
@@ -109,7 +109,7 @@ def test_get_domains_path(tmp_path, has_root_prefix):
 @pytest.mark.parametrize("has_root_prefix", [(True), (False)])
 def test_get_domain_path(tmp_path, has_root_prefix):
     root = str(tmp_path) if has_root_prefix else ""
-    exp = os.path.join(
+    exp = posixpath.join(
         root,
         paths.MODELSTORE_ROOT_PREFIX,
         "domains",
@@ -122,7 +122,7 @@ def test_get_domain_path(tmp_path, has_root_prefix):
 @pytest.mark.parametrize("has_root_prefix", [(True), (False)])
 def test_get_model_states_path(tmp_path, has_root_prefix):
     root = str(tmp_path) if has_root_prefix else ""
-    exp = os.path.join(
+    exp = posixpath.join(
         root,
         paths.MODELSTORE_ROOT_PREFIX,
         "model_states",
@@ -134,7 +134,7 @@ def test_get_model_states_path(tmp_path, has_root_prefix):
 @pytest.mark.parametrize("has_root_prefix", [(True), (False)])
 def test_get_model_state_path(tmp_path, has_root_prefix):
     root = str(tmp_path) if has_root_prefix else ""
-    exp = os.path.join(
+    exp = posixpath.join(
         root,
         paths.MODELSTORE_ROOT_PREFIX,
         "model_states",
@@ -142,3 +142,12 @@ def test_get_model_state_path(tmp_path, has_root_prefix):
     )
     res = paths.get_model_state_path(root, "prod")
     assert exp == res
+
+
+def test_paths_use_forward_slashes(monkeypatch):
+    import ntpath
+    import os
+
+    monkeypatch.setattr(os, "path", ntpath)
+    res = paths.get_model_version_path("", "domain", "model-id", "prod")
+    assert res == "operatorai-model-store/domain/versions/prod/model-id.json"
