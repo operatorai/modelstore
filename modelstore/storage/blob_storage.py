@@ -264,14 +264,15 @@ class BlobStorage(CloudStorage):
         # Remove all models from that state
         domains = self.list_domains()
         for domain in domains:
-            model_id = self.list_models(domain, state_name)
-            self.unset_model_state(domain, model_id, state_name)
+            for model_id in self.list_models(domain, state_name):
+                self.unset_model_state(domain, model_id, state_name)
 
         # Delete the model state itself
         state_path = get_model_state_path(self.root_prefix, state_name)
         if self._remove(state_path):
             logger.info("Deleted model state: %s", state_name)
-        logger.info("Deleting model state failed: %s", state_name)
+        else:
+            logger.info("Deleting model state failed: %s", state_name)
 
     def set_model_state(self, domain: str, model_id: str, state_name: str):
         """Adds the given model ID to the set that are in the state_name path"""
