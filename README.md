@@ -76,6 +76,17 @@ Is there a machine learning framework that is missing?
 * Save your model and then upload it [as a raw file](https://github.com/operatorai/modelstore/blob/main/examples/examples-by-ml-library/libraries/raw_file_example.py).
 * Feel free to [open an issue](https://github.com/operatorai/modelstore/issues)
 
+If your raw model has several files, pass their paths as a list or tuple to
+store them under one model ID:
+
+```python
+model_store.upload("my-model", model=["weights.bin", "config.json"])
+```
+
+The files are downloaded together under their original filenames. Use distinct
+filenames and avoid the reserved names `model-info.json`, `artifacts.tar.gz`,
+and `extras`.
+
 ## Read more about modelstore
 
 * [35 Hidden Python Libraries That Are Absolute Gems](https://www.blog.dailydoseofds.com/p/35-gem-py-libs), March 2023

@@ -11,12 +11,14 @@
 #    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 #    See the License for the specific language governing permissions and
 #    limitations under the License.
+import json
 import os
 from tempfile import TemporaryDirectory
 
 import pytest
 
 from modelstore.metadata import metadata
+from modelstore.model_store import ModelStore
 from modelstore.models.model_file import ModelFileManager, copy_file
 
 # pylint: disable=protected-access
@@ -62,6 +64,45 @@ def test_get_functions(model_file_manager, model_file):
     assert len(model_file_manager._get_functions(model=model_file)) == 1
     with pytest.raises(TypeError):
         model_file_manager._get_functions(model="not-a-persisted-model-file")
+
+
+@pytest.mark.parametrize("collection", [list, tuple])
+def test_upload_multiple_files(tmp_path, model_file, collection):
+    weights = tmp_path / "weights.bin"
+    weights.write_bytes(b"\x00\x01\x02")
+    root = tmp_path / "store"
+    store = ModelStore.from_file_system(root_directory=str(root), create_directory=True)
+
+    store.upload("model-files", model_id="v1", model=collection([model_file, weights]))
+
+    destination = tmp_path / "download"
+    destination.mkdir()
+    store.download(str(destination), "model-files", "v1")
+    assert (destination / "model.txt").read_text(
+        encoding="utf-8"
+    ) == "example-model-content"
+    assert (destination / "weights.bin").read_bytes() == b"\x00\x01\x02"
+    metadata_path = destination / "model-info.json"
+    assert json.loads(metadata_path.read_bytes())["library"] == "model_file"
+
+
+def test_rejects_invalid_file_collection(model_file_manager, model_file, tmp_path):
+    duplicate = tmp_path / "nested" / "model.txt"
+    duplicate.parent.mkdir()
+    duplicate.touch()
+    reserved = tmp_path / "MODEL-INFO.JSON"
+    reserved.touch()
+    for paths in (
+        [],
+        [model_file, tmp_path / "missing"],
+        [model_file, duplicate.parent],
+        [model_file, 42],
+        [model_file, duplicate],
+        [model_file, reserved],
+    ):
+        assert not model_file_manager.matches_with(model=paths)
+        with pytest.raises(TypeError):
+            model_file_manager._get_functions(model=paths)
 
 
 def test_get_params(model_file_manager, model_file):
