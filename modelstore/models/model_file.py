@@ -14,17 +14,16 @@
 import os
 import shutil
 from functools import partial
-from pathlib import PosixPath
+from pathlib import Path
 from typing import Any
 
 from modelstore.metadata import metadata
-from modelstore.metadata.model.model_type import ModelType
+from modelstore.metadata.model.model_type import _MODEL_TYPE_FILE, ModelType
 from modelstore.models.model_manager import ModelManager
 from modelstore.storage.storage import CloudStorage
 
 
 class ModelFileManager(ModelManager):
-
     """
     Upload model files that have already been persisted to disk
     to the model store. This approach is intended for usage with
@@ -49,26 +48,19 @@ class ModelFileManager(ModelManager):
         ]
 
     def matches_with(self, **kwargs) -> bool:
-        if "model" in kwargs:
-            # model is a path to a file
-            model_path = kwargs["model"]
-            if isinstance(model_path, (PosixPath, str)):
-                if os.path.isdir(model_path):
-                    # @Future - support adding directories
-                    return False
-                return os.path.exists(kwargs["model"])
-        return False
+        return bool(_model_paths(kwargs.get("model")))
 
     def _get_functions(self, **kwargs) -> list:
         """
-        Return a function that when called copies
-        the model file to the tmp_dir
+        Return one function per model file to copy it to the tmp_dir.
         """
-        if not self.matches_with(**kwargs):
-            raise TypeError("model is not a path to a file!")
-        return [
-            partial(copy_file, source=kwargs["model"]),
-        ]
+        paths = _model_paths(kwargs.get("model"))
+        if not paths:
+            raise TypeError(
+                "model must be a file path or a non-empty list or tuple of file "
+                "paths with distinct, non-reserved names"
+            )
+        return [partial(copy_file, source=path) for path in paths]
 
     def _required_kwargs(self) -> list:
         return ["model"]
@@ -83,6 +75,23 @@ class ModelFileManager(ModelManager):
         how to!
         """
         raise ValueError("cannot load model_file models into memory")
+
+
+def _model_paths(model) -> list:
+    """Return the source paths if they can be copied into one archive."""
+    is_collection = isinstance(model, (list, tuple))
+    paths = list(model) if is_collection else [model]
+    if not all(
+        isinstance(path, (str, Path)) and os.path.isfile(path) for path in paths
+    ):
+        return []
+    if is_collection:
+        # The archive stores model files by basename alongside its metadata.
+        names = {os.path.basename(path).casefold() for path in paths}
+        reserved = {_MODEL_TYPE_FILE, "artifacts.tar.gz", "extras"}
+        if len(names) != len(paths) or names & reserved:
+            return []
+    return paths
 
 
 def copy_file(tmp_dir, source) -> str:
